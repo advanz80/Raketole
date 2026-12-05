@@ -186,6 +186,13 @@ button { font: inherit; cursor: pointer; border-radius: 10px; border: 0; }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 700; opacity: 0; transition: .3s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 20; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+/* Felicitatie bij 100% (verschijnt na de confetti) */
+.congrats { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgb(11 22 49 / .55); }
+.congrats-card { background: var(--surface); color: var(--ink); border: 3px solid var(--accent); border-radius: 16px; padding: 24px 22px; max-width: 440px; text-align: center; box-shadow: 0 20px 60px rgb(0 0 0 / .35); animation: pop .45s cubic-bezier(.2,1.4,.4,1); }
+.congrats-card h2 { font-size: clamp(1.4rem, 5vw, 1.9rem); color: var(--accent); margin-bottom: 10px; }
+.congrats-card p { margin: 0 0 18px; font-size: 1.1rem; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .congrats-card { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   #rocket .new, #flame path { animation: none; }
@@ -334,6 +341,13 @@ button { font: inherit; cursor: pointer; border-radius: 10px; border: 0; }
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<div class="congrats" id="congrats" role="dialog" aria-modal="true" aria-labelledby="congrats-title" hidden>
+  <div class="congrats-card">
+    <h2 id="congrats-title">Gefeliciteerd Ole!</h2>
+    <p>Het kado was te groot voor de zak, maar kijk maar eens in de douche bij papa en mama!</p>
+    <button type="button" class="btn" id="congrats-close">Joepie!</button>
+  </div>
+</div>
 <script>
 (() => {
   const DEFAULT_TARGET = 25999; // centen
@@ -608,7 +622,7 @@ button { font: inherit; cursor: pointer; border-radius: 10px; border: 0; }
       const hit = MS.filter(m => before < m.p && now >= m.p).pop();
       if (hit) {
         toast(hit.msg);
-        if (hit.p === 100) { confetti(260); setTimeout(launch, 900); }
+        if (hit.p === 100) { confetti(260); setTimeout(launch, 900); setTimeout(showCongrats, reduced ? 0 : 3000); }
         else confetti(90);
       }
     }
@@ -833,6 +847,11 @@ button { font: inherit; cursor: pointer; border-radius: 10px; border: 0; }
     setTimeout(() => { launched = true; ship.classList.add("launched"); $("launch").textContent = "Terug naar het platform"; confetti(120); }, reduced ? 0 : 700);
   }
   $("launch").addEventListener("click", launch);
+  function showCongrats() { $("congrats").hidden = false; $("congrats-close").focus(); }
+  function hideCongrats() { $("congrats").hidden = true; }
+  $("congrats-close").addEventListener("click", hideCongrats);
+  $("congrats").addEventListener("click", ev => { if (ev.target.id === "congrats") hideCongrats(); });
+  addEventListener("keydown", ev => { if (ev.key === "Escape") hideCongrats(); });
 
   drawRocket(0);
   $("bricks").textContent = `0 van ${BRICKS.length}`;
